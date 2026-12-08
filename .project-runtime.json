@@ -1,0 +1,52 @@
+{
+  "language": "Python 3.11.2",
+  "platform": "Linux",
+  "project_shape": "library",
+  "source_extensions": [
+    ".py"
+  ],
+  "testing": "deferred",
+  "build_command": "python3 -m compileall -q cdfvault example.py",
+  "workflow_checks": [
+    {
+      "workflow_id": "learned_tables",
+      "command": "python3 -B example.py learned_tables"
+    },
+    {
+      "workflow_id": "model_roundtrip",
+      "command": "python3 -B example.py model_roundtrip"
+    },
+    {
+      "workflow_id": "bit_roundtrip",
+      "command": "python3 -B example.py bit_roundtrip"
+    },
+    {
+      "workflow_id": "sparse_alphabet",
+      "command": "python3 -B example.py sparse_alphabet"
+    },
+    {
+      "workflow_id": "wrong_context",
+      "command": "python3 -B example.py wrong_context"
+    },
+    {
+      "workflow_id": "block_roundtrip",
+      "command": "python3 -B example.py block_roundtrip"
+    },
+    {
+      "workflow_id": "lazy_range",
+      "command": "python3 -B example.py lazy_range"
+    },
+    {
+      "workflow_id": "truncated_archive",
+      "command": "python3 -B example.py truncated_archive"
+    },
+    {
+      "workflow_id": "bill_bits",
+      "command": "python3 -B example.py bill_bits"
+    },
+    {
+      "workflow_id": "precision_sweep",
+      "command": "python3 -B example.py precision_sweep"
+    }
+  ]
+}

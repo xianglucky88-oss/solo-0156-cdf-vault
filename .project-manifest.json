@@ -1,0 +1,429 @@
+{
+  "name": "CDF Vault",
+  "project_shape": "library",
+  "modules": [
+    {
+      "id": "__init__",
+      "responsibility": "公开 API 导出",
+      "paths": [
+        "cdfvault/__init__.py"
+      ]
+    },
+    {
+      "id": "alphabet",
+      "responsibility": "实现 Alphabet",
+      "paths": [
+        "cdfvault/alphabet.py"
+      ]
+    },
+    {
+      "id": "archive_decode",
+      "responsibility": "实现 decode_archive",
+      "paths": [
+        "cdfvault/archive_decode.py"
+      ]
+    },
+    {
+      "id": "archive_read",
+      "responsibility": "实现 Archive、open_archive",
+      "paths": [
+        "cdfvault/archive_read.py"
+      ]
+    },
+    {
+      "id": "archive_write",
+      "responsibility": "实现 write_archive",
+      "paths": [
+        "cdfvault/archive_write.py"
+      ]
+    },
+    {
+      "id": "bit_reader",
+      "responsibility": "实现 validate_bits、BitReader",
+      "paths": [
+        "cdfvault/bit_reader.py"
+      ]
+    },
+    {
+      "id": "bit_writer",
+      "responsibility": "实现 BitWriter",
+      "paths": [
+        "cdfvault/bit_writer.py"
+      ]
+    },
+    {
+      "id": "blocks",
+      "responsibility": "实现 pair_blocks",
+      "paths": [
+        "cdfvault/blocks.py"
+      ]
+    },
+    {
+      "id": "cdf",
+      "responsibility": "实现 CDF",
+      "paths": [
+        "cdfvault/cdf.py"
+      ]
+    },
+    {
+      "id": "context",
+      "responsibility": "实现 context_ids、context_digest",
+      "paths": [
+        "cdfvault/context.py"
+      ]
+    },
+    {
+      "id": "decode",
+      "responsibility": "实现 decode_frame",
+      "paths": [
+        "cdfvault/decode.py"
+      ]
+    },
+    {
+      "id": "decoder",
+      "responsibility": "实现 decode_payload",
+      "paths": [
+        "cdfvault/decoder.py"
+      ]
+    },
+    {
+      "id": "directory",
+      "responsibility": "实现 build_directory、read_directory",
+      "paths": [
+        "cdfvault/directory.py"
+      ]
+    },
+    {
+      "id": "economics",
+      "responsibility": "实现 BitBudget、bit_budget",
+      "paths": [
+        "cdfvault/economics.py"
+      ]
+    },
+    {
+      "id": "encode",
+      "responsibility": "实现 encode_frame",
+      "paths": [
+        "cdfvault/encode.py"
+      ]
+    },
+    {
+      "id": "encoder",
+      "responsibility": "实现 encode_payload",
+      "paths": [
+        "cdfvault/encoder.py"
+      ]
+    },
+    {
+      "id": "entropy",
+      "responsibility": "实现 expected_bits",
+      "paths": [
+        "cdfvault/entropy.py"
+      ]
+    },
+    {
+      "id": "frame",
+      "responsibility": "实现 Frame",
+      "paths": [
+        "cdfvault/frame.py"
+      ]
+    },
+    {
+      "id": "frame_wire",
+      "responsibility": "实现 pack_frame、unpack_frame",
+      "paths": [
+        "cdfvault/frame_wire.py"
+      ]
+    },
+    {
+      "id": "histogram",
+      "responsibility": "实现 histogram",
+      "paths": [
+        "cdfvault/histogram.py"
+      ]
+    },
+    {
+      "id": "inspection",
+      "responsibility": "实现 FrameSummary、inspect_archive",
+      "paths": [
+        "cdfvault/inspection.py"
+      ]
+    },
+    {
+      "id": "interval",
+      "responsibility": "实现 narrow、target、region、expand",
+      "paths": [
+        "cdfvault/interval.py"
+      ]
+    },
+    {
+      "id": "limits",
+      "responsibility": "定义有限计算的协议常量",
+      "paths": [
+        "cdfvault/limits.py"
+      ]
+    },
+    {
+      "id": "model",
+      "responsibility": "实现 Model",
+      "paths": [
+        "cdfvault/model.py"
+      ]
+    },
+    {
+      "id": "model_identity",
+      "responsibility": "实现 model_digest",
+      "paths": [
+        "cdfvault/model_identity.py"
+      ]
+    },
+    {
+      "id": "model_wire",
+      "responsibility": "实现 pack_model、unpack_model",
+      "paths": [
+        "cdfvault/model_wire.py"
+      ]
+    },
+    {
+      "id": "quantization",
+      "responsibility": "实现 quantize",
+      "paths": [
+        "cdfvault/quantization.py"
+      ]
+    },
+    {
+      "id": "range_read",
+      "responsibility": "实现 decode_frames",
+      "paths": [
+        "cdfvault/range_read.py"
+      ]
+    },
+    {
+      "id": "search_precision",
+      "responsibility": "实现 Trial、precision_trials",
+      "paths": [
+        "cdfvault/search_precision.py"
+      ]
+    },
+    {
+      "id": "symbols",
+      "responsibility": "实现 frame_symbols",
+      "paths": [
+        "cdfvault/symbols.py"
+      ]
+    },
+    {
+      "id": "training",
+      "responsibility": "实现 train",
+      "paths": [
+        "cdfvault/training.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "learned_tables",
+      "name": "学习条件频数",
+      "entry": "公开模型 API",
+      "module_ids": [
+        "training",
+        "histogram",
+        "quantization",
+        "cdf"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "上下文分开学习并统一量化总量"
+      ],
+      "success": "上下文分开学习并统一量化总量",
+      "failure": "过小的精度不足以覆盖字母表",
+      "tension": "正频数必须覆盖全部合法符号",
+      "verification": "python3 -B example.py learned_tables"
+    },
+    {
+      "id": "model_roundtrip",
+      "name": "模型序列化",
+      "entry": "pack_model, unpack_model",
+      "module_ids": [
+        "model_wire",
+        "model_identity",
+        "alphabet",
+        "cdf"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "模型序列化可往返并拒绝非法数据"
+      ],
+      "success": "模型序列化可往返并拒绝非法数据",
+      "failure": "同一频数表必须绑定到原符号顺序",
+      "tension": "指纹同时依赖表内容和符号映射",
+      "verification": "python3 -B example.py model_roundtrip"
+    },
+    {
+      "id": "bit_roundtrip",
+      "name": "范围编码位流",
+      "entry": "encode_frame, decode_frame, pack_frame, unpack_frame",
+      "module_ids": [
+        "encoder",
+        "bit_writer",
+        "decoder",
+        "bit_reader"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "非整字节有效位的帧能往返"
+      ],
+      "success": "非整字节有效位的帧能往返",
+      "failure": "截断或错误有效位必须可识别",
+      "tension": "物理字节长度不能推断有效位数",
+      "verification": "python3 -B example.py bit_roundtrip"
+    },
+    {
+      "id": "sparse_alphabet",
+      "name": "退化字母表",
+      "entry": "train, encode_frame, Alphabet, decode_frame",
+      "module_ids": [
+        "alphabet",
+        "symbols",
+        "cdf",
+        "encode"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "单符号字母表和空序列能无损往返"
+      ],
+      "success": "单符号字母表和空序列能无损往返",
+      "failure": "字母表外的符号不能编码",
+      "tension": "终止位开销不会因符号确定而消失",
+      "verification": "python3 -B example.py sparse_alphabet"
+    },
+    {
+      "id": "wrong_context",
+      "name": "上下文身份",
+      "entry": "encode_frame, train, decode_frame, Alphabet",
+      "module_ids": [
+        "context",
+        "model_identity",
+        "decode",
+        "frame"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "上下文错序时拒绝解码"
+      ],
+      "success": "上下文错序时拒绝解码",
+      "failure": "模型或上下文序列变化不能沿用帧身份",
+      "tension": "相同符号总数可能有不同上下文路径",
+      "verification": "python3 -B example.py wrong_context"
+    },
+    {
+      "id": "block_roundtrip",
+      "name": "分块归档",
+      "entry": "write_archive, open_archive, inspect_archive, decode_archive",
+      "module_ids": [
+        "blocks",
+        "archive_write",
+        "archive_decode",
+        "directory"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "按固定分块恢复全部符号并返回位数目录"
+      ],
+      "success": "按固定分块恢复全部符号并返回位数目录",
+      "failure": "空或尾部短块需要明确边界",
+      "tension": "局部帧的偏移与全局符号序号不同",
+      "verification": "python3 -B example.py block_roundtrip"
+    },
+    {
+      "id": "lazy_range",
+      "name": "目录与懒加载",
+      "entry": "open_archive, decode_frames, write_archive",
+      "module_ids": [
+        "archive_read",
+        "archive_decode",
+        "directory",
+        "inspection"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "按编号读取选中帧并校验该帧"
+      ],
+      "success": "按编号读取选中帧并校验该帧",
+      "failure": "未访问帧的载荷不应被解码",
+      "tension": "目录访问与帧体确认是独立步骤",
+      "verification": "python3 -B example.py lazy_range"
+    },
+    {
+      "id": "truncated_archive",
+      "name": "损坏归档拒绝",
+      "entry": "write_archive, open_archive",
+      "module_ids": [
+        "archive_read",
+        "frame_wire",
+        "directory",
+        "limits"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "识别被截断的归档"
+      ],
+      "success": "识别被截断的归档",
+      "failure": "声明范围必须位于实际字节区间内",
+      "tension": "目录正确不代表帧协议边界有效",
+      "verification": "python3 -B example.py truncated_archive"
+    },
+    {
+      "id": "bill_bits",
+      "name": "实际位数计费",
+      "entry": "bit_budget",
+      "module_ids": [
+        "economics",
+        "entropy",
+        "inspection",
+        "frame"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "报告有效位、物理负载和封装开销"
+      ],
+      "success": "报告有效位、物理负载和封装开销",
+      "failure": "估计熵不能替代实际字节",
+      "tension": "尾部填补和目录都占用物理空间",
+      "verification": "python3 -B example.py bill_bits"
+    },
+    {
+      "id": "precision_sweep",
+      "name": "精度试算",
+      "entry": "precision_trials, Alphabet",
+      "module_ids": [
+        "search_precision",
+        "quantization",
+        "economics",
+        "training"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "在多个精度上估算并执行实际编码"
+      ],
+      "success": "在多个精度上估算并执行实际编码",
+      "failure": "不足以覆盖字母表的精度不可选",
+      "tension": "码长、表成本和解码过程受精度影响",
+      "verification": "python3 -B example.py precision_sweep"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "正频数必须覆盖全部合法符号",
+      "指纹同时依赖表内容和符号映射",
+      "物理字节长度不能推断有效位数",
+      "终止位开销不会因符号确定而消失",
+      "相同符号总数可能有不同上下文路径",
+      "局部帧的偏移与全局符号序号不同",
+      "目录访问与帧体确认是独立步骤",
+      "目录正确不代表帧协议边界有效",
+      "尾部填补和目录都占用物理空间",
+      "码长、表成本和解码过程受精度影响"
+    ]
+  }
+}
