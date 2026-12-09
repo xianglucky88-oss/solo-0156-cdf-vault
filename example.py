@@ -1,10 +1,15 @@
 """Bounded model-packaging workflows for the conditional range codec."""
 import json
+import math
 import sys
 
-from cdfvault import (Alphabet, bit_budget, decode_archive, decode_frame, decode_frames,
-                      encode_frame, inspect_archive, open_archive, pack_frame, pack_model,
-                      precision_trials, train, unpack_frame, unpack_model, write_archive)
+from cdfvault import (Alphabet, bit_budget, decode_archive, decode_candidate_archive,
+                      decode_candidate_frames, decode_frame, decode_frames,
+                      encode_frame, inspect_archive, inspect_candidate_archive,
+                      learn_candidate_codes, open_archive, open_candidate_archive,
+                      pack_candidate_model, pack_frame, pack_model,
+                      precision_trials, train, unpack_frame, unpack_model,
+                      write_archive, write_candidate_archive)
 
 
 def fixture(repetitions=40):
@@ -122,8 +127,84 @@ def precision_sweep():
     return [(trial.precision, trial.total_bits) for trial in trials]
 
 
+def candidate_shared_code():
+    records = (
+        (0, (0, 1)), (2, (0, 2)), (0, (0, 2)), (3, (2, 3)), (2, (2, 4)),
+        (1, (0, 1)), (4, (2, 4)), (5, (4, 5)), (1, (1, 5)),
+    )
+    symbols = tuple(symbol for symbol, _ in records)
+    candidate_lists = tuple(candidates for _, candidates in records)
+    stations = [
+        (symbols[:5], candidate_lists[:5]),
+        (symbols[5:], candidate_lists[5:]),
+    ]
+    model = learn_candidate_codes(Alphabet(6), stations)
+    assert model.mapping == (0, 1, 1, 0, 0, 2)
+    assert model.classes == ((0, 3, 4), (1, 2), (5,))
+    assert all(len({model.mapping[s] for s in candidates}) == len(candidates)
+               for candidates in candidate_lists)
+
+    grouped_three = [(symbols[i:i + 3], candidate_lists[i:i + 3])
+                     for i in range(0, len(symbols), 3)]
+    grouped_singletons = [(symbols[i:i + 1], candidate_lists[i:i + 1])
+                          for i in range(len(symbols))]
+    partitions = (
+        stations,
+        grouped_three,
+        [grouped_three[2], grouped_three[0], grouped_three[1]],
+        [(symbols, candidate_lists)],
+        grouped_singletons,
+    )
+    canonical_blob = pack_candidate_model(model)
+    for partition in partitions[1:]:
+        repartitioned = learn_candidate_codes(Alphabet(6), partition)
+        assert pack_candidate_model(repartitioned) == canonical_blob
+
+    raw = write_candidate_archive(model, symbols, candidate_lists, block_size=3)
+    archive = open_candidate_archive(raw)
+    summaries = inspect_candidate_archive(archive)
+    assert tuple(row.symbols for row in summaries) == (3, 3, 3)
+    assert decode_candidate_archive(archive, candidate_lists) == symbols
+
+    visited = []
+
+    def provide_candidates(index, count):
+        visited.append(index)
+        return candidate_lists[3 * index:3 * index + count]
+
+    lazy = decode_candidate_frames(archive, 1, 3, provide_candidates)
+    assert lazy == (symbols[3:6], symbols[6:9]) and visited == [1, 2]
+
+    tampered = list(candidate_lists)
+    tampered[0] = (1, 2)
+    try:
+        decode_candidate_archive(archive, tampered)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('tampered candidate list was accepted')
+
+    counts = tuple(symbols.count(symbol) for symbol in range(6))
+    total = sum(counts)
+    baseline_entropy = -sum(count / total * math.log2(count / total)
+                            for count in counts if count)
+    return {
+        'mapping': list(model.mapping),
+        'classes': [list(cls) for cls in model.classes],
+        'class_counts': list(model.class_counts),
+        'entropy_bits': round(model.entropy_bits, 6),
+        'baseline_entropy_bits': round(baseline_entropy, 6),
+        'frame_symbols': [row.symbols for row in summaries],
+        'payload_bits': [row.payload_bits for row in summaries],
+        'archive_bytes': len(raw),
+        'station_partitions': len(partitions),
+        'decoded': list(decode_candidate_archive(archive, candidate_lists)),
+    }
+
+
 WORKFLOWS = {work.__name__: work for work in (learned_tables, model_roundtrip, bit_roundtrip, sparse_alphabet,
-    wrong_context, block_roundtrip, lazy_range, truncated_archive, bill_bits, precision_sweep)}
+    wrong_context, block_roundtrip, lazy_range, truncated_archive, bill_bits, precision_sweep,
+    candidate_shared_code)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

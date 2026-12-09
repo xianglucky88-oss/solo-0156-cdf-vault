@@ -6,7 +6,7 @@
 
 字母表是零起的连续整数序号。归档携带模型及每个帧的上下文身份，解码时由调用方提供上下文序列。上下文数最多 4096，全部频数表单元合计最多 1048576。
 
-公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`。
+公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`，以及候选清单编码入口 `learn_candidate_codes`、`encode_candidate_frame`、`decode_candidate_frame`、`write_candidate_archive`、`open_candidate_archive`、`decode_candidate_archive`、`decode_candidate_frames`、`inspect_candidate_archive`、`pack_candidate_model`、`unpack_candidate_model`。
 
 ## 生产工作流
 
@@ -60,6 +60,14 @@
 可通过 `python3 -B example.py precision_sweep` 执行。在多个精度上估算并执行实际编码。
 边界与不变量。不足以覆盖字母表的精度不可选。码长、表成本和解码过程受精度影响。
 
+### 候选清单共用编码
+
+可通过 `python3 -B example.py candidate_shared_code` 执行。跨站样本先汇总为原始符号计数，并由所有逐位置候选清单构造冲突图：同一张清单中的任意两个符号之间有边。共用编码是把原符号分区为码字类；每个码字类必须是冲突图独立集，因此同一张候选清单内的符号仍映射到不同码字。
+
+优化目标是全批码字类计数的经验熵 `H = -Σ W_c/N log2(W_c/N)`。小规模字母表使用独立集子集 DP 求精确最优分区；平局依次按目标值、类数和规范映射确定性选择。站边界只决定输入如何分组，不参与计数、冲突图或 tie-break，所以同一批样本的任意分站方式产生字节相同的模型序列化。码字类再由 `quantize` 和 CDF 范围编码承载；解码时先恢复码字类，再用该位置候选清单选出类中唯一原符号。候选归档使用 `CCV1` 容器，内嵌 `CCM1` 模型与既有 `RNG1` 帧；帧的 `context_id` 字段承载规范化候选清单流摘要，候选清单错序或被替换时拒绝解码。
+
+边界与不变量。实际符号必须属于其候选清单。候选清单对共用映射必须单射。空批、单符号字母表和单元素候选清单可退化往返；此时终止位开销仍存在。损坏或截断的候选模型、目录和帧校验必须拒绝。
+
 ## 源码职责
 
 - `cdfvault/__init__.py`。公开 API 导出。
@@ -70,6 +78,7 @@
 - `cdfvault/bit_reader.py`。实现 validate_bits、BitReader。
 - `cdfvault/bit_writer.py`。实现 BitWriter。
 - `cdfvault/blocks.py`。实现 pair_blocks。
+- `cdfvault/candidate_codes.py`。实现候选清单规范化、跨站汇总、冲突图、最小经验熵共用分区、候选帧和候选归档。
 - `cdfvault/cdf.py`。实现 CDF。
 - `cdfvault/context.py`。实现 context_ids、context_digest。
 - `cdfvault/decode.py`。实现 decode_frame。
