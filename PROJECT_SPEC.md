@@ -8,6 +8,8 @@
 
 公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`。
 
+计数组合归档另提供 `DirichletCandidate`、`ModelSelection`、`select_dirichlet_model`、`dirichlet_multinomial_log_likelihood`、`aggregate_group_counts`、`aggregate_symbol_reports`、`counts_from_symbols`、`encode_count_combination`、`decode_count_combination`、`write_count_archive`、`open_count_archive`、`read_group_counts`、`decode_count_archive`、`inspect_count_archive`、`build_count_archive`、`build_count_archive_from_symbols`、`CountArchive`。候选顺序即并列优先级；归档按获选狄利克雷–多项模型对完整组频数组合的概率编码，并支持按组单独读取精确频数。
+
 ## 生产工作流
 
 ### 学习条件频数
@@ -93,7 +95,15 @@
 - `cdfvault/search_precision.py`。实现 Trial、precision_trials。
 - `cdfvault/symbols.py`。实现 frame_symbols。
 - `cdfvault/training.py`。实现 train。
+- `cdfvault/dirichlet.py`。实现 DirichletCandidate、ModelSelection、DM 似然与有序选模。
+- `cdfvault/group_counts.py`。实现 GroupCounts、WorkerReport、跨工作端计数分片合并与原始符号计数。
+- `cdfvault/count_codec.py`。实现整组计数组合的 DM 条件概率算术编解码。
+- `cdfvault/count_wire.py`。实现 DMC1 计数归档头、候选块、目录与校验。
+- `cdfvault/count_archive.py`。实现 CountArchive、write/open/read/decode/inspect 计数归档。
+- `cdfvault/counts.py`、`cdfvault/dirichlet_multinomial.py`、`cdfvault/archive_counts.py`、`cdfvault/calibration.py`。提供同义 API 入口。
 
 ## 验证边界
 
 编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。
+
+计数组合扩展可通过 `python3 -B count_archive_example.py` 演示，并通过 `python3 -B -m unittest discover -s tests -v` 运行分片合并、候选并列、随机访问、无损往返和损坏拒绝测试。

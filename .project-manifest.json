@@ -218,6 +218,47 @@
       "paths": [
         "cdfvault/training.py"
       ]
+    },
+    {
+      "id": "dirichlet",
+      "responsibility": "实现 DirichletCandidate、DM 联合似然与有序候选选模",
+      "paths": [
+        "cdfvault/dirichlet.py",
+        "cdfvault/dirichlet_multinomial.py"
+      ]
+    },
+    {
+      "id": "group_counts",
+      "responsibility": "合并多个工作端的组频数分片并统计原始符号",
+      "paths": [
+        "cdfvault/group_counts.py",
+        "cdfvault/counts.py"
+      ]
+    },
+    {
+      "id": "count_codec",
+      "responsibility": "按获选 DM 模型概率编码和解码整组计数组合",
+      "paths": [
+        "cdfvault/count_codec.py"
+      ]
+    },
+    {
+      "id": "count_wire",
+      "responsibility": "实现 DMC1 计数归档候选块、目录和校验",
+      "paths": [
+        "cdfvault/count_wire.py"
+      ]
+    },
+    {
+      "id": "count_archive",
+      "responsibility": "实现 CountArchive、计数归档写入打开和单组精确读取",
+      "paths": [
+        "cdfvault/count_archive.py",
+        "cdfvault/archive_counts.py",
+        "cdfvault/calibration.py",
+        "count_archive_example.py",
+        "tests/test_count_archive.py"
+      ]
     }
   ],
   "workflows": [
