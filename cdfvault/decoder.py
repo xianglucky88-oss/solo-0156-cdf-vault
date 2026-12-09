@@ -10,7 +10,7 @@ def decode_payload(model, data, count, contexts):
         code = (code << 1) | reader.read()
     symbols = []
     for context in contexts:
-        table = model.tables[context]
+        table = model.table(context)
         symbol = table.find(target(low, high, code, table.total))
         symbols.append(symbol)
         low, high = narrow(low, high, *table.bounds(symbol), table.total)

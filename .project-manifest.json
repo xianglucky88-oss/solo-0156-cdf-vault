@@ -218,6 +218,13 @@
       "paths": [
         "cdfvault/training.py"
       ]
+    },
+    {
+      "id": "sharing",
+      "responsibility": "实现 shared_tables：把上下文聚到有限张共用频数表",
+      "paths": [
+        "cdfvault/sharing.py"
+      ]
     }
   ],
   "workflows": [

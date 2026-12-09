@@ -5,7 +5,7 @@ from .model_identity import model_digest
 
 
 def decode_frame(model, frame, contexts):
-    contexts = context_ids(contexts, len(model.tables))
+    contexts = context_ids(contexts, model.context_count)
     if len(contexts) != frame.symbols or context_digest(contexts) != frame.context_id:
         raise ValueError('frame context stream differs from encoding')
     if model_digest(model) != frame.model_id:

@@ -12,13 +12,13 @@
 
 ### 学习条件频数
 
-可通过 `python3 -B example.py learned_tables` 执行。上下文分开学习并统一量化总量。
+可通过 `python3 -B example.py learned_tables` 执行。上下文分开学习并统一量化总量。上下文数超过表数上限时，按最终整数频数估计的全批总码长把上下文聚到共用表，并保留每个上下文的归属。
 边界与不变量。过小的精度不足以覆盖字母表。正频数必须覆盖全部合法符号。
 
 ### 模型序列化
 
 可通过 `python3 -B example.py model_roundtrip` 执行。模型序列化可往返并拒绝非法数据。
-边界与不变量。同一频数表必须绑定到原符号顺序。指纹同时依赖表内容和符号映射。
+边界与不变量。同一频数表必须绑定到原符号顺序。指纹同时依赖表内容和符号映射。上下文归属随模型序列化，且不依赖样本分片方式。
 
 ### 范围编码位流
 
@@ -91,6 +91,7 @@
 - `cdfvault/quantization.py`。实现 quantize。
 - `cdfvault/range_read.py`。实现 decode_frames。
 - `cdfvault/search_precision.py`。实现 Trial、precision_trials。
+- `cdfvault/sharing.py`。实现 shared_tables：把上下文聚到有限张共用频数表。
 - `cdfvault/symbols.py`。实现 frame_symbols。
 - `cdfvault/training.py`。实现 train。
 

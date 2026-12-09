@@ -12,7 +12,7 @@ def encode_payload(model, symbols, contexts):
             writer.write(1 - bit)
 
     for symbol, context in zip(symbols, contexts, strict=True):
-        table = model.tables[context]
+        table = model.table(context)
         low, high = narrow(low, high, *table.bounds(symbol), table.total)
         while (offset := region(low, high)) is not None:
             if offset == QUARTER:
