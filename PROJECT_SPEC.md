@@ -2,11 +2,13 @@
 
 模型打包工程师输入离散符号与逐位置上下文，使用固定或按上下文学习的整数频数表进行范围编码。帧显式携带符号总数和有效位，容器可按帧读取并逐符号恢复。
 
+实值特征必须先由归档工具之外的量化器转成整数码字：各站的带上下文标定数据共同学习一组有序量化区间，每个区间配一个重建值。模型以全批平方重建误差与条件码长估计（各上下文经验熵）的加权和最小为准，且同一批数据换一种分站方式得到同一个最优模型。归档沿用本轮标定的条件分布，读者只凭归档即可选取任一帧并读回写入时对应的重建值。
+
 ## API 与数据
 
 字母表是零起的连续整数序号。归档携带模型及每个帧的上下文身份，解码时由调用方提供上下文序列。上下文数最多 4096，全部频数表单元合计最多 1048576。
 
-公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`。
+公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`、`Quantizer`、`Samples`、`aggregate_samples`、`learn_quantizer`、`quantizer_from_samples`、`quantization_cost`、`train_quantizer`、`pack_quantized_model`、`unpack_quantized_model`、`write_quantized_archive`、`open_quantized_archive`、`decode_quantized_archive`、`decode_quantized_frames`、`inspect_quantized_archive`。
 
 ## 生产工作流
 
@@ -60,6 +62,31 @@
 可通过 `python3 -B example.py precision_sweep` 执行。在多个精度上估算并执行实际编码。
 边界与不变量。不足以覆盖字母表的精度不可选。码长、表成本和解码过程受精度影响。
 
+### 学习有序量化
+
+可通过 `python3 -B example.py quantizer_learning` 执行。从各站留存的实值标定数据学习共用的有序量化区间，每个区间对应一个重建值。
+边界与不变量。码字数不能超过相异标定值数。区间必须有序且重建值落在本区间内。
+
+### 分站方式无关
+
+可通过 `python3 -B example.py quantizer_partition_invariance` 执行。同一批数据合并、拆分或改变站内顺序后重新训练，得到同一个量化模型。
+边界与不变量。目标函数只依赖（特征值，上下文）的计数全批聚合。全批平方重建误差与条件经验熵的加权和按整数最优求解。
+
+### 量化模型序列化
+
+可通过 `python3 -B example.py quantized_model_wire` 执行。区间、重建值与各上下文的整数频数表可往返并拒绝非法数据。
+边界与不变量。每个码字都必须由正频数覆盖。截断或畸形数据必须识别。
+
+### 量化归档懒读
+
+可通过 `python3 -B example.py quantized_archive_roundtrip` 执行。特征先量化成整数码字再按上下文范围编码；读者只凭归档即可选取任一帧并读回写入时的重建值。
+边界与不变量。归档只认整数码字与有效位。模型块内自带重建值，无需原始标定数据。
+
+### 权重与码字数取舍
+
+可通过 `python3 -B example.py quantizer_budget` 执行。不同权重下学到的区间不同，各自在实际权重下不劣于对方。
+边界与不变量。码字数按给定值固定；权重为零时退化为纯平方误差。
+
 ## 源码职责
 
 - `cdfvault/__init__.py`。公开 API 导出。
@@ -89,6 +116,9 @@
 - `cdfvault/model_identity.py`。实现 model_digest。
 - `cdfvault/model_wire.py`。实现 pack_model、unpack_model。
 - `cdfvault/quantization.py`。实现 quantize。
+- `cdfvault/quantizer.py`。实现 Quantizer、Samples、learn_quantizer、train 用的有序量化目标。
+- `cdfvault/quantized_model.py`。实现 QuantizedModel、train_quantizer、pack_quantized_model、unpack_quantized_model。
+- `cdfvault/quantized_archive.py`。实现 QuantizedArchive、write_quantized_archive、open_quantized_archive、decode_quantized_archive、decode_quantized_frames、inspect_quantized_archive。
 - `cdfvault/range_read.py`。实现 decode_frames。
 - `cdfvault/search_precision.py`。实现 Trial、precision_trials。
 - `cdfvault/symbols.py`。实现 frame_symbols。
@@ -96,4 +126,4 @@
 
 ## 验证边界
 
-编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。
+编译检查和十五条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。

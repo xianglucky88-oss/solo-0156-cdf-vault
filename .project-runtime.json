@@ -47,6 +47,26 @@
     {
       "workflow_id": "precision_sweep",
       "command": "python3 -B example.py precision_sweep"
+    },
+    {
+      "workflow_id": "quantizer_learning",
+      "command": "python3 -B example.py quantizer_learning"
+    },
+    {
+      "workflow_id": "quantizer_partition_invariance",
+      "command": "python3 -B example.py quantizer_partition_invariance"
+    },
+    {
+      "workflow_id": "quantized_model_wire",
+      "command": "python3 -B example.py quantized_model_wire"
+    },
+    {
+      "workflow_id": "quantized_archive_roundtrip",
+      "command": "python3 -B example.py quantized_archive_roundtrip"
+    },
+    {
+      "workflow_id": "quantizer_budget",
+      "command": "python3 -B example.py quantizer_budget"
     }
   ]
 }

@@ -192,6 +192,27 @@
       ]
     },
     {
+      "id": "quantizer",
+      "responsibility": "实现 Quantizer、Samples、learn_quantizer",
+      "paths": [
+        "cdfvault/quantizer.py"
+      ]
+    },
+    {
+      "id": "quantized_model",
+      "responsibility": "实现 QuantizedModel、train_quantizer、pack_quantized_model、unpack_quantized_model",
+      "paths": [
+        "cdfvault/quantized_model.py"
+      ]
+    },
+    {
+      "id": "quantized_archive",
+      "responsibility": "实现 QuantizedArchive、write_quantized_archive、open_quantized_archive、decode_quantized_archive、decode_quantized_frames、inspect_quantized_archive",
+      "paths": [
+        "cdfvault/quantized_archive.py"
+      ]
+    },
+    {
       "id": "range_read",
       "responsibility": "实现 decode_frames",
       "paths": [
@@ -410,6 +431,99 @@
       "failure": "不足以覆盖字母表的精度不可选",
       "tension": "码长、表成本和解码过程受精度影响",
       "verification": "python3 -B example.py precision_sweep"
+    },
+    {
+      "id": "quantizer_learning",
+      "name": "学习有序量化",
+      "entry": "train_quantizer, Quantizer, quantization_cost",
+      "module_ids": [
+        "quantizer",
+        "quantized_model",
+        "quantization",
+        "entropy"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "各站带上下文标定数据学习共用有序区间与重建值"
+      ],
+      "success": "各站带上下文标定数据学习共用有序区间与重建值",
+      "failure": "码字数超过相异标定值数不可行",
+      "tension": "区间有序且重建值落在本区间内",
+      "verification": "python3 -B example.py quantizer_learning"
+    },
+    {
+      "id": "quantizer_partition_invariance",
+      "name": "分站方式无关",
+      "entry": "train_quantizer, aggregate_samples",
+      "module_ids": [
+        "quantizer",
+        "quantized_model",
+        "quantization"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "合并、拆分或重排同一批判定数据后重新训练"
+      ],
+      "success": "合并、拆分或重排同一批数据后仍得同一量化模型",
+      "failure": "目标函数只依赖全批（特征值，上下文）计数",
+      "tension": "全批平方重建误差与条件经验熵加权和按整数最优求解",
+      "verification": "python3 -B example.py quantizer_partition_invariance"
+    },
+    {
+      "id": "quantized_model_wire",
+      "name": "量化模型序列化",
+      "entry": "pack_quantized_model, unpack_quantized_model",
+      "module_ids": [
+        "quantized_model",
+        "quantizer",
+        "cdf",
+        "model_wire"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "区间、重建值与各上下文频数表往返并拒绝非法数据"
+      ],
+      "success": "区间、重建值与各上下文频数表往返并拒绝非法数据",
+      "failure": "每个码字都必须由正频数覆盖",
+      "tension": "截断或畸形数据必须识别",
+      "verification": "python3 -B example.py quantized_model_wire"
+    },
+    {
+      "id": "quantized_archive_roundtrip",
+      "name": "量化归档懒读",
+      "entry": "write_quantized_archive, open_quantized_archive, decode_quantized_frames, inspect_quantized_archive",
+      "module_ids": [
+        "quantized_archive",
+        "quantized_model",
+        "directory",
+        "inspection"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "特征量化成整数码字并按上下文范围编码；只凭归档选取任一帧并读回重建值"
+      ],
+      "success": "只凭归档即可选取任一帧并读回写入时的重建值",
+      "failure": "归档只认整数码字与有效位",
+      "tension": "模型块内自带重建值，无需原始标定数据",
+      "verification": "python3 -B example.py quantized_archive_roundtrip"
+    },
+    {
+      "id": "quantizer_budget",
+      "name": "权重与码字数取舍",
+      "entry": "learn_quantizer, quantization_cost",
+      "module_ids": [
+        "quantizer",
+        "quantized_model",
+        "economics"
+      ],
+      "steps": [
+        "验证并绑定工作流输入与配置",
+        "在不同权重下学习区间并用同一目标复核"
+      ],
+      "success": "不同权重下各模型在实际权重下不劣于对方",
+      "failure": "码字数按给定值固定",
+      "tension": "权重为零时退化为纯平方误差",
+      "verification": "python3 -B example.py quantizer_budget"
     }
   ],
   "complexity": {
@@ -423,7 +537,12 @@
       "目录访问与帧体确认是独立步骤",
       "目录正确不代表帧协议边界有效",
       "尾部填补和目录都占用物理空间",
-      "码长、表成本和解码过程受精度影响"
+      "码长、表成本和解码过程受精度影响",
+      "码字数不能超过相异标定值数",
+      "区间必须有序且重建值落在本区间内",
+      "目标函数只依赖全批（特征值，上下文）计数",
+      "模型块内自带重建值，无需原始标定数据",
+      "每个码字都必须由正频数覆盖"
     ]
   }
 }
