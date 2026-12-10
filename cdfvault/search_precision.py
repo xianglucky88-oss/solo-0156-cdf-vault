@@ -12,12 +12,12 @@ class Trial:
     total_bits: int
 
 
-def precision_trials(alphabet, context_count, training, holdout, precisions):
-    training = tuple((tuple(symbols), tuple(contexts)) for symbols, contexts in training)
-    holdout = tuple(tuple(stream) for stream in holdout)
+def precision_trials(alphabet, order, training, holdout, precisions):
+    training = tuple(tuple(stream) for stream in training)
+    holdout = tuple(holdout)
     trials = []
     for precision in precisions:
-        model = train(alphabet, context_count, training, precision=precision)
-        budget = bit_budget(model, *holdout)
+        model = train(alphabet, order, training, precision=precision)
+        budget = bit_budget(model, holdout)
         trials.append(Trial(precision, model, budget, 8 * len(pack_model(model)) + budget.wire_bits))
     return tuple(sorted(trials, key=lambda trial: (trial.total_bits, trial.validation.payload_bits, trial.precision)))

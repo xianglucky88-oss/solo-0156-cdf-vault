@@ -53,7 +53,7 @@
     },
     {
       "id": "blocks",
-      "responsibility": "实现 pair_blocks",
+      "responsibility": "实现 blocks",
       "paths": [
         "cdfvault/blocks.py"
       ]
@@ -67,7 +67,7 @@
     },
     {
       "id": "context",
-      "responsibility": "实现 context_ids、context_digest",
+      "responsibility": "实现 ContextWindow、context_count、history_window、primer_window",
       "paths": [
         "cdfvault/context.py"
       ]
@@ -207,7 +207,7 @@
     },
     {
       "id": "symbols",
-      "responsibility": "实现 frame_symbols",
+      "responsibility": "实现 symbol_tuple",
       "paths": [
         "cdfvault/symbols.py"
       ]
@@ -233,9 +233,9 @@
       ],
       "steps": [
         "验证并绑定工作流输入与配置",
-        "上下文分开学习并统一量化总量"
+        "按原序学习整条流并统一量化总量"
       ],
-      "success": "上下文分开学习并统一量化总量",
+      "success": "按原序学习整条流，切分训练数据不改变结果",
       "failure": "过小的精度不足以覆盖字母表",
       "tension": "正频数必须覆盖全部合法符号",
       "verification": "python3 -B example.py learned_tables"
@@ -256,7 +256,7 @@
       ],
       "success": "模型序列化可往返并拒绝非法数据",
       "failure": "同一频数表必须绑定到原符号顺序",
-      "tension": "指纹同时依赖表内容和符号映射",
+      "tension": "指纹同时依赖表内容、符号映射与历史阶数",
       "verification": "python3 -B example.py model_roundtrip"
     },
     {
@@ -298,9 +298,9 @@
       "verification": "python3 -B example.py sparse_alphabet"
     },
     {
-      "id": "wrong_context",
-      "name": "上下文身份",
-      "entry": "encode_frame, train, decode_frame, Alphabet",
+      "id": "frame_identity",
+      "name": "帧身份",
+      "entry": "encode_frame, decode_frame, train, Alphabet",
       "module_ids": [
         "context",
         "model_identity",
@@ -309,12 +309,12 @@
       ],
       "steps": [
         "验证并绑定工作流输入与配置",
-        "上下文错序时拒绝解码"
+        "历史或模型变化产生不同帧身份"
       ],
-      "success": "上下文错序时拒绝解码",
-      "failure": "模型或上下文序列变化不能沿用帧身份",
+      "success": "历史或模型变化产生不同帧身份，越界起始历史被拒绝",
+      "failure": "模型或起始历史变化不能沿用帧身份",
       "tension": "相同符号总数可能有不同上下文路径",
-      "verification": "python3 -B example.py wrong_context"
+      "verification": "python3 -B example.py frame_identity"
     },
     {
       "id": "block_roundtrip",
@@ -330,7 +330,7 @@
         "验证并绑定工作流输入与配置",
         "按固定分块恢复全部符号并返回位数目录"
       ],
-      "success": "按固定分块恢复全部符号并返回位数目录",
+      "success": "按固定分块恢复全部符号并返回位数目录，分帧不改变逐位置上下文",
       "failure": "空或尾部短块需要明确边界",
       "tension": "局部帧的偏移与全局符号序号不同",
       "verification": "python3 -B example.py block_roundtrip"
@@ -349,7 +349,7 @@
         "验证并绑定工作流输入与配置",
         "按编号读取选中帧并校验该帧"
       ],
-      "success": "按编号读取选中帧并校验该帧",
+      "success": "按编号读取选中帧并校验该帧，无需访问其他帧",
       "failure": "未访问帧的载荷不应被解码",
       "tension": "目录访问与帧体确认是独立步骤",
       "verification": "python3 -B example.py lazy_range"
@@ -415,7 +415,7 @@
   "complexity": {
     "mechanisms": [
       "正频数必须覆盖全部合法符号",
-      "指纹同时依赖表内容和符号映射",
+      "指纹同时依赖表内容、符号映射与历史阶数",
       "物理字节长度不能推断有效位数",
       "终止位开销不会因符号确定而消失",
       "相同符号总数可能有不同上下文路径",

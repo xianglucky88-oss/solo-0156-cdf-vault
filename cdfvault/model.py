@@ -1,17 +1,17 @@
 from dataclasses import dataclass
 from .alphabet import Alphabet
-from .limits import MAX_CONTEXTS, MAX_MODEL_CELLS
+from .context import context_count
 
 
 @dataclass(frozen=True, slots=True)
 class Model:
     alphabet: Alphabet
+    order: int
     tables: tuple
 
     def __post_init__(self):
         tables = tuple(self.tables)
-        if (not 1 <= len(tables) <= MAX_CONTEXTS
-                or len(tables) * self.alphabet.size > MAX_MODEL_CELLS
+        if (len(tables) != context_count(self.alphabet.size, self.order)
                 or any(len(table.frequencies) != self.alphabet.size for table in tables)):
-            raise ValueError('tables must cover a shared alphabet')
+            raise ValueError('tables must match the histories of the shared alphabet')
         object.__setattr__(self, 'tables', tables)

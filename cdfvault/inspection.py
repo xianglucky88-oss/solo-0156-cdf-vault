@@ -8,7 +8,7 @@ class FrameSummary:
     symbols: int
     payload_bits: int
     wire_bytes: int
-    context_id: str
+    primer: int
 
 
 def inspect_archive(archive):
@@ -18,5 +18,5 @@ def inspect_archive(archive):
         frame = archive.frame(index)
         if frame.model_id != expected:
             raise ValueError(f'frame {index} uses another model')
-        summaries.append(FrameSummary(index, frame.symbols, frame.bits, stop - start, frame.context_id.hex()))
+        summaries.append(FrameSummary(index, frame.symbols, frame.bits, stop - start, frame.primer))
     return tuple(summaries)

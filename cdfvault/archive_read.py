@@ -25,7 +25,7 @@ def open_archive(data):
         raise ValueError('truncated archive header')
     magic, model_size, count = HEADER.unpack_from(data)
     stop = HEADER.size + model_size
-    if magic != b'CVL1' or stop > len(data):
+    if magic != b'CVL2' or stop > len(data):
         raise ValueError('invalid archive header')
     model = unpack_model(memoryview(data)[HEADER.size:stop])
     return Archive(model, read_directory(memoryview(data), stop, count), data)

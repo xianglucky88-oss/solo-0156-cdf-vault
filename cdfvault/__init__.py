@@ -6,6 +6,7 @@ from .archive_write import write_archive
 from .decode import decode_frame
 from .economics import bit_budget
 from .encode import encode_frame
+from .frame import Frame
 from .frame_wire import pack_frame, unpack_frame
 from .inspection import inspect_archive
 from .model_wire import pack_model, unpack_model

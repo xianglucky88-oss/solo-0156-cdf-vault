@@ -2,7 +2,7 @@ from .bit_writer import BitWriter
 from .interval import HALF, QUARTER, TOP, expand, narrow, region
 
 
-def encode_payload(model, symbols, contexts):
+def encode_payload(model, symbols, window):
     low, high, pending_bits = 0, TOP, 0
     writer = BitWriter()
 
@@ -11,9 +11,10 @@ def encode_payload(model, symbols, contexts):
         for _ in range(following):
             writer.write(1 - bit)
 
-    for symbol, context in zip(symbols, contexts, strict=True):
-        table = model.tables[context]
+    for symbol in symbols:
+        table = model.tables[window.id]
         low, high = narrow(low, high, *table.bounds(symbol), table.total)
+        window.push(symbol)
         while (offset := region(low, high)) is not None:
             if offset == QUARTER:
                 pending_bits += 1

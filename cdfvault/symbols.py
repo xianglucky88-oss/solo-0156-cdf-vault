@@ -1,8 +1,9 @@
 from itertools import islice
+from .limits import MAX_SYMBOLS
 
 
-def frame_symbols(alphabet, symbols, expected):
-    result = tuple(alphabet.validate(symbol) for symbol in islice(symbols, expected + 1))
-    if len(result) != expected:
-        raise ValueError('symbol count does not match contexts')
+def symbol_tuple(alphabet, symbols):
+    result = tuple(alphabet.validate(symbol) for symbol in islice(symbols, MAX_SYMBOLS + 1))
+    if len(result) > MAX_SYMBOLS:
+        raise ValueError('symbol stream exceeds frame limit')
     return result

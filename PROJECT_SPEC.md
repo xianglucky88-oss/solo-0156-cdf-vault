@@ -1,24 +1,24 @@
 # CDF Vault · 项目规格
 
-模型打包工程师输入离散符号与逐位置上下文，使用固定或按上下文学习的整数频数表进行范围编码。帧显式携带符号总数和有效位，容器可按帧读取并逐符号恢复。
+模型打包工程师输入离散符号流，使用按最近历史学习的条件整数频数表进行范围编码。帧显式携带符号总数、起始历史身份和有效位，容器可按帧读取并逐符号恢复。
 
 ## API 与数据
 
-字母表是零起的连续整数序号。归档携带模型及每个帧的上下文身份，解码时由调用方提供上下文序列。上下文数最多 4096，全部频数表单元合计最多 1048576。
+字母表是零起的连续整数序号。上下文是调用方指定阶数内的最近历史，由符号流自身推导；切分数据或归档分帧都不改变这段历史。归档携带模型，每帧携带起始历史身份，解码不需要调用方提供上下文。上下文数最多 4096，全部频数表单元合计最多 1048576。
 
-公开入口为 `Alphabet`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`。
+公开入口为 `Alphabet`、`Frame`、`decode_archive`、`open_archive`、`write_archive`、`decode_frame`、`bit_budget`、`encode_frame`、`pack_frame`、`unpack_frame`、`inspect_archive`、`pack_model`、`unpack_model`、`decode_frames`、`precision_trials`、`train`。
 
 ## 生产工作流
 
 ### 学习条件频数
 
-可通过 `python3 -B example.py learned_tables` 执行。上下文分开学习并统一量化总量。
+可通过 `python3 -B example.py learned_tables` 执行。按原序读取整条流学习条件频数，切分训练数据不改变结果。
 边界与不变量。过小的精度不足以覆盖字母表。正频数必须覆盖全部合法符号。
 
 ### 模型序列化
 
-可通过 `python3 -B example.py model_roundtrip` 执行。模型序列化可往返并拒绝非法数据。
-边界与不变量。同一频数表必须绑定到原符号顺序。指纹同时依赖表内容和符号映射。
+可通过 `python3 -B example.py model_roundtrip` 执行。模型（含历史阶数）序列化可往返并拒绝非法数据。
+边界与不变量。同一频数表必须绑定到原符号顺序。指纹同时依赖表内容、符号映射与历史阶数。
 
 ### 范围编码位流
 
@@ -30,19 +30,19 @@
 可通过 `python3 -B example.py sparse_alphabet` 执行。单符号字母表和空序列能无损往返。
 边界与不变量。字母表外的符号不能编码。终止位开销不会因符号确定而消失。
 
-### 上下文身份
+### 帧身份
 
-可通过 `python3 -B example.py wrong_context` 执行。上下文错序时拒绝解码。
-边界与不变量。模型或上下文序列变化不能沿用帧身份。相同符号总数可能有不同上下文路径。
+可通过 `python3 -B example.py frame_identity` 执行。历史或模型变化产生不同帧身份，越界起始历史被拒绝。
+边界与不变量。模型或起始历史变化不能沿用帧身份。相同符号总数可能有不同上下文路径。
 
 ### 分块归档
 
-可通过 `python3 -B example.py block_roundtrip` 执行。按固定分块恢复全部符号并返回位数目录。
+可通过 `python3 -B example.py block_roundtrip` 执行。按固定分块恢复全部符号并返回位数目录，分帧不改变逐位置上下文。
 边界与不变量。空或尾部短块需要明确边界。局部帧的偏移与全局符号序号不同。
 
 ### 目录与懒加载
 
-可通过 `python3 -B example.py lazy_range` 执行。按编号读取选中帧并校验该帧。
+可通过 `python3 -B example.py lazy_range` 执行。按编号读取选中帧并校验该帧，无需访问其他帧。
 边界与不变量。未访问帧的载荷不应被解码。目录访问与帧体确认是独立步骤。
 
 ### 损坏归档拒绝
@@ -69,9 +69,9 @@
 - `cdfvault/archive_write.py`。实现 write_archive。
 - `cdfvault/bit_reader.py`。实现 validate_bits、BitReader。
 - `cdfvault/bit_writer.py`。实现 BitWriter。
-- `cdfvault/blocks.py`。实现 pair_blocks。
+- `cdfvault/blocks.py`。实现 blocks。
 - `cdfvault/cdf.py`。实现 CDF。
-- `cdfvault/context.py`。实现 context_ids、context_digest。
+- `cdfvault/context.py`。实现 ContextWindow、context_count、history_window、primer_window。
 - `cdfvault/decode.py`。实现 decode_frame。
 - `cdfvault/decoder.py`。实现 decode_payload。
 - `cdfvault/directory.py`。实现 build_directory、read_directory。
@@ -91,7 +91,7 @@
 - `cdfvault/quantization.py`。实现 quantize。
 - `cdfvault/range_read.py`。实现 decode_frames。
 - `cdfvault/search_precision.py`。实现 Trial、precision_trials。
-- `cdfvault/symbols.py`。实现 frame_symbols。
+- `cdfvault/symbols.py`。实现 symbol_tuple。
 - `cdfvault/training.py`。实现 train。
 
 ## 验证边界
