@@ -1,10 +1,14 @@
 """Bounded model-packaging workflows for the conditional range codec."""
 import json
+import random
 import sys
 
 from cdfvault import (Alphabet, bit_budget, decode_archive, decode_frame, decode_frames,
                       encode_frame, inspect_archive, open_archive, pack_frame, pack_model,
                       precision_trials, train, unpack_frame, unpack_model, write_archive)
+from cdfvault import (decode_soft_archive, decode_soft_frame, encode_soft_frame,
+                      open_soft_archive, pack_soft_frame, pack_soft_model, soft_bit_budget,
+                      train_soft, unpack_soft_frame, unpack_soft_model, write_soft_archive)
 
 
 def fixture(repetitions=40):
@@ -122,8 +126,99 @@ def precision_sweep():
     return [(trial.precision, trial.total_bits) for trial in trials]
 
 
+_TRUE = ((0.70, 0.15, 0.10, 0.05), (0.05, 0.10, 0.70, 0.15), (0.20, 0.55, 0.15, 0.10))
+
+
+def _soft_fixture(samples=900, seed=20261210):
+    rng = random.Random(seed)
+    records = []
+    for _ in range(samples):
+        category = rng.randrange(3)
+        weights = [0.04, 0.04, 0.04]
+        weights[category] = 0.92
+        roll, cumulative, symbol = rng.random(), 0.0, 3
+        for candidate, probability in enumerate(_TRUE[category]):
+            cumulative += probability
+            if roll < cumulative:
+                symbol = candidate
+                break
+        records.append((symbol, tuple(weights)))
+    # Raw records stay on the endpoints; the central trainer pools them.
+    return [records[:300], records[300:600], records[600:]]
+
+
+def soft_central_fit():
+    model = train_soft(Alphabet(4), _soft_fixture(), pseudo=1.0, precision=4096)
+    modes = [max(range(4), key=lambda s: model.tables[c].frequencies[s]) for c in range(3)]
+    assert modes == [0, 2, 1] and all(min(t.frequencies) >= 1 for t in model.tables)
+    assert unpack_soft_model(pack_soft_model(model)).tables == model.tables
+    return {'iterations': len(model.history), 'modes': modes,
+            'objective_nats': round(model.objective_nats(), 6)}
+
+
+def _soft_stream(model, length=400):
+    rng = random.Random(7)
+    symbols, weights = [], []
+    for _ in range(length):
+        category = rng.randrange(3)
+        vector = [0.05, 0.05, 0.05]
+        vector[category] = 0.90
+        roll, cumulative, symbol = rng.random(), 0.0, 3
+        for candidate, probability in enumerate(_TRUE[category]):
+            cumulative += probability
+            if roll < cumulative:
+                symbol = candidate
+                break
+        symbols.append(symbol)
+        weights.append(tuple(vector))
+    return symbols, weights
+
+
+def soft_frame_roundtrip():
+    model = train_soft(Alphabet(4), _soft_fixture(600), precision=2048)
+    symbols, weights = _soft_stream(model)
+    frame = encode_soft_frame(model, symbols, weights)
+    wire = pack_soft_frame(frame)
+    decoded = decode_soft_frame(model, unpack_soft_frame(wire, model.categories))
+    assert decoded == tuple(symbols)
+    return {'symbols': frame.symbols, 'payload_bits': frame.bits,
+            'weight_bytes': len(frame.weight_bytes), 'wire_bytes': len(wire)}
+
+
+def soft_wrong_series():
+    model = train_soft(Alphabet(4), _soft_fixture(300), precision=1024)
+    symbols, weights = _soft_stream(model, 120)
+    wire = bytearray(pack_soft_frame(encode_soft_frame(model, symbols, weights)))
+    wire[-8] ^= 0xFF  # corrupt a byte inside the carried probability series
+    try:
+        unpack_soft_frame(bytes(wire), model.categories)
+    except ValueError:
+        return 'tampered probability series rejected'
+    raise AssertionError('corrupt series accepted')
+
+
+def soft_archive_roundtrip():
+    model = train_soft(Alphabet(4), _soft_fixture(), precision=4096)
+    symbols, weights = _soft_stream(model, 1000)
+    blob = write_soft_archive(model, symbols, weights, block_size=128)
+    archive = open_soft_archive(blob)
+    assert decode_soft_archive(archive) == tuple(symbols)
+    return {'archive_bytes': len(blob), 'frames': len(archive.spans)}
+
+
+def soft_bill_bits():
+    model = train_soft(Alphabet(4), _soft_fixture(), precision=4096)
+    symbols, weights = _soft_stream(model, 1000)
+    report = soft_bit_budget(model, symbols, weights)
+    assert abs(report.payload_bits - report.expected_bits) < 5
+    return {'expected_bits': round(report.expected_bits, 2),
+            'payload_bits': report.payload_bits, 'weight_bits': report.weight_bits,
+            'wire_bits': report.wire_bits, 'fixed_width_bits': report.fixed_width_bits}
+
+
 WORKFLOWS = {work.__name__: work for work in (learned_tables, model_roundtrip, bit_roundtrip, sparse_alphabet,
-    wrong_context, block_roundtrip, lazy_range, truncated_archive, bill_bits, precision_sweep)}
+    wrong_context, block_roundtrip, lazy_range, truncated_archive, bill_bits, precision_sweep,
+    soft_central_fit, soft_frame_roundtrip, soft_wrong_series, soft_archive_roundtrip, soft_bill_bits)}
 
 if __name__ == '__main__':
     selected = sys.argv[1:] or WORKFLOWS

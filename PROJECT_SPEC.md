@@ -94,6 +94,21 @@
 - `cdfvault/symbols.py`。实现 frame_symbols。
 - `cdfvault/training.py`。实现 train。
 
+### 软上下文混合编解码
+
+识别器输出类别概率而非单一类别。各端保留 `(符号, 类别概率向量)` 原始记录，`train_soft`/`fit_soft_model` 集中运行 EM，最大化全批边缘对数似然加正伪计数的对数先验项。逐位置编码分布由 `soft_mixture` 用整数加权混合确定，概率向量经 `soft_weights` 做 16 位定点规范化并随帧携带，无需预先登记。归档随附模型，模型指纹、概率序列摘要与完整性封签不符即拒绝。
+
+- `cdfvault/soft_weights.py`。概率向量校验、定点规范化、打包/解包与摘要。
+- `cdfvault/soft_training.py`。SoftModel、集中 MAP/EM 训练 fit_soft_model。
+- `cdfvault/soft_train.py`。train_soft 入口。
+- `cdfvault/soft_mixture.py`。逐位置整数混合表 mixture_counts、mixture_table。
+- `cdfvault/soft_encoder.py`/`soft_decoder.py`。混合范围编码/解码载荷。
+- `cdfvault/soft_encode.py`/`soft_decode.py`。encode_soft_frame、decode_soft_frame、read_soft_frame。
+- `cdfvault/soft_frame.py`/`soft_frame_wire.py`。SoftFrame、打包/解包与完整性封签。
+- `cdfvault/soft_model_wire.py`/`soft_model_meta.py`。软模型序列化与指纹。
+- `cdfvault/soft_archive_write.py`/`soft_archive_read.py`/`soft_range_read.py`。write/open/decode 软归档。
+- `cdfvault/soft_entropy.py`/`soft_economics.py`/`soft_inspection.py`。交叉熵、位数计费与检视。
+
 ## 验证边界
 
 编译检查和十条生产工作流基于公开 API。工作流内的有限输入和断言用于本地复现。
